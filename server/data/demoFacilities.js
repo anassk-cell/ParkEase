@@ -1,0 +1,32 @@
+export const demoFacilities = [
+  {
+    id: "demo-andheri",
+    name: "Andheri Sample Hub",
+    area: "Mumbai",
+    address: "Illustrative listing · Andheri",
+    totalSpaces: 32,
+    availableSpaces: 12,
+    dataMode: "DEMO",
+    bookable: false,
+  },
+  {
+    id: "demo-thane",
+    name: "Thane Sample Centre",
+    area: "Thane",
+    address: "Illustrative listing · Thane",
+    totalSpaces: 24,
+    availableSpaces: 8,
+    dataMode: "DEMO",
+    bookable: false,
+  },
+  {
+    id: "demo-vashi",
+    name: "Vashi Sample Garage",
+    area: "Navi Mumbai",
+    address: "Illustrative listing · Vashi",
+    totalSpaces: 40,
+    availableSpaces: 17,
+    dataMode: "DEMO",
+    bookable: false,
+  },
+];
