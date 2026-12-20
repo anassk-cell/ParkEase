@@ -1,0 +1,262 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/* =========================================================
+   1. DESIGN TOKENS (single accent colour, off-white bg, 2 fonts)
+   Change --acc to re-colour the entire scroll-drawn experience.
+   ========================================================= */
+:root {
+  --acc: #159B68;
+  --acc-rgb: 21, 155, 104;
+  --acc-glow: rgba(21, 155, 104, 0.34);
+  --acc-soft: rgba(21, 155, 104, 0.1);
+  --bg: #F6F7F4;
+  --surface: #FFFFFF;
+  --ink: #12345A;
+  --ink-deep: #0B192C;
+  --muted: #5A6B82;
+  --line-track: rgba(18, 52, 90, 0.12);
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@theme {
+  --color-brand-navy: #12345A;
+  --color-brand-green: #159B68;
+  --color-brand-blue: #2475B9;
+  --color-brand-bg: #F6F7F4;
+  --color-brand-text: #172B45;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--ink-deep);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-sans);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   2. PINNED INTRO + SCROLL-DRAWN LINE
+   ========================================================= */
+#intro {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 620px;
+  background: var(--bg);
+  overflow: clip;
+  isolation: isolate;
+}
+
+.ib {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 1.5rem;
+  pointer-events: none;
+  will-change: transform, opacity, filter;
+}
+
+.band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--acc);
+  color: #ffffff;
+  will-change: transform;
+}
+
+/* =========================================================
+   4. HIGHLIGHTED HEADLINE + SLIDING BLOCKS
+   ========================================================= */
+.hl {
+  color: var(--acc);
+  text-shadow: 0 0 28px var(--acc-glow);
+}
+
+.blk {
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* =========================================================
+   5. MARQUEE (pure CSS, 4x duplicated, reverse second row)
+   ========================================================= */
+@keyframes mv {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.mq {
+  width: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+
+.mq-track {
+  display: flex;
+  width: max-content;
+  animation: mv 45s linear infinite;
+  will-change: transform;
+}
+
+.mq--rev .mq-track {
+  animation-direction: reverse;
+  animation-duration: 52s;
+}
+
+.mq:hover .mq-track {
+  animation-play-state: paused;
+}
+
+/* =========================================================
+   6. EXPANDING STRIP (flex:1 -> .on { flex:6 })
+   ========================================================= */
+.strip {
+  display: flex;
+  gap: 0.75rem;
+  height: 440px;
+}
+
+.pc {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 54px;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  cursor: pointer;
+  transition: flex 0.7s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+  border: 1px solid rgba(18, 52, 90, 0.14);
+  background: #0f233c;
+  color: #ffffff;
+}
+
+.pc.on {
+  flex: 6 1 0%;
+  border-color: var(--acc);
+  box-shadow: 0 20px 44px -18px rgba(18, 52, 90, 0.32), 0 0 0 1px var(--acc-soft);
+}
+
+.pc-vert {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  transition: opacity 0.35s ease;
+}
+
+.pc.on .pc-vert {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pc-body {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.42s ease 0.14s, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
+  pointer-events: none;
+}
+
+.pc.on .pc-body {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+@media (max-width: 900px) {
+  .strip {
+    flex-direction: column;
+    height: 620px;
+  }
+  .pc {
+    min-width: 0;
+    min-height: 56px;
+  }
+  .pc-vert {
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+}
+
+/* =========================================================
+   7. HUB LIST THAT LIGHTS UP
+   ========================================================= */
+.hub-row {
+  opacity: 0.12;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+/* =========================================================
+   EXISTING SAAS CARDS & LEAFLET
+   ========================================================= */
+.saas-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 2px rgba(18, 52, 90, 0.04), 0 6px 18px rgba(18, 52, 90, 0.03);
+}
+
+.saas-card-hover {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+}
+
+.saas-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: #CBD5E1;
+  box-shadow: 0 10px 26px rgba(18, 52, 90, 0.08);
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #E8EEF6;
+}
+
+.parkease-marker-wrap {
+  background: transparent;
+  border: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mq-track {
+    animation: none;
+  }
+  .saas-card-hover:hover {
+    transform: none;
+  }
+  .pc,
+  .pc-body,
+  .pc-vert {
+    transition: none;
+  }
+  .hub-row {
+    opacity: 1;
+  }
+}
