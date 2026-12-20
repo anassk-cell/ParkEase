@@ -1,79 +1,126 @@
 # ParkEase
 
-ParkEase is an MMR-focused smart parking management project. This repository contains a React/Vite web app and an Express/MongoDB API. The page uses the scroll-drawn intro, pinned GSAP timeline, marquee, counters, theme control, and expandable content strip from the supplied tribute source as its interaction reference.
+> **Park Smart. Live Easy.**  
+> A smart parking management concept focused on the Mumbai Metropolitan Region (MMR).
 
-## Run the demo
+[![Deploy static preview](https://github.com/anassk-cell/ParkEase/actions/workflows/pages.yml/badge.svg)](https://github.com/anassk-cell/ParkEase/actions/workflows/pages.yml)
 
-Requirements: Node.js 20+ and npm.
+**Static UI preview:** https://anassk-cell.github.io/ParkEase/  
+**Repository:** https://github.com/anassk-cell/ParkEase
+
+> The GitHub Pages link hosts the frontend only. API-backed features such as live facility search, authentication, and bookings require the Express server. The full demo can be run locally using the instructions below.
+
+## Overview
+
+Finding available parking in busy urban areas can be frustrating. ParkEase explores how a location-aware platform could help drivers discover parking facilities and understand availability within the MMR.
+
+The project is built as a React frontend with an Express API and MongoDB integration. Its regional boundary checks are designed to avoid presenting unverified locations as valid MMR facilities.
+
+## Key features
+
+- Parking facility discovery and search UI.
+- Facility details and slot availability views.
+- User authentication and role-based operator/admin workflows.
+- Operator occupancy controls.
+- Booking and cancellation API flows.
+- MMR boundary validation in production mode when an authoritative boundary dataset is configured.
+- Demo ETA endpoint with clearly labelled demo estimates.
+- Animated interface using GSAP and Lenis.
+
+## Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, Vite, JavaScript |
+| Backend | Node.js, Express |
+| Database | MongoDB, Mongoose |
+| UI / motion | GSAP, Lenis, Lucide |
+| Maps / geospatial | Google Maps JavaScript API, Turf |
+| Security | Helmet, rate limiting, HTTP-only session cookies |
+
+## Run locally
+
+**Requirements:** Node.js 20+ and npm.
+
+```bash
+git clone https://github.com/anassk-cell/ParkEase.git
+cd ParkEase
+npm install
+```
+
+Create your local environment file:
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell, use:
 
 ```powershell
 Copy-Item .env.example .env
-npm install
+```
+
+Start the demo:
+
+```bash
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). In the default `DEMO_MODE=true`, facility search and the sample ETA endpoint work without MongoDB. Demo records are labelled and read-only; they cannot be reserved.
+Open the local URL printed in your terminal (normally `http://127.0.0.1:5173`).
 
-## Deploy a live demo to Render
+In the default `DEMO_MODE=true`, sample facilities and the demo ETA endpoint can run without MongoDB. Demo records are read-only and cannot be reserved.
 
-The included `render.yaml` configures a free Node web service that builds the Vite app and serves it with the Express API. Create a new Blueprint in Render from this GitHub repository and deploy it. The demo runs without MongoDB; account and reservation writes stay disabled until a database and verified MMR boundary are configured.
+## Environment configuration
 
-## Enable real accounts, facilities, and bookings
+The `.env.example` file lists the supported variables. Production mode requires a MongoDB connection and a verified, authoritative MMR boundary GeoJSON file before write operations are enabled.
 
-1. Use a MongoDB deployment with geospatial index support.
-2. Obtain and verify the authoritative official MMR boundary GeoJSON. Do not substitute a radius, hand-drawn polygon, or geocoder result.
-3. Configure the local `.env` file:
+Google Maps also requires a browser key restricted to your own development and production referrers. A browser key is visible to users; do not store server secrets in frontend variables.
 
-   ```dotenv
-   DEMO_MODE=false
-   MONGODB_URI=mongodb://127.0.0.1:27017/parkease
-   JWT_SECRET=<a-random-secret-of-at-least-32-characters>
-   MMR_BOUNDARY_GEOJSON=C:\path\to\verified-mmr-boundary.geojson
-   VITE_GOOGLE_MAPS_API_KEY=<restricted-browser-key>
-   ```
+Never commit your real `.env` file, database credentials, JWT secrets, or private API keys.
 
-4. Enable Google Maps JavaScript API and restrict the browser key to your own development/production referrers. The key is public in browser code; never treat it as a server secret.
-5. Restart the dev server. `/api/health` reports whether MongoDB, the boundary, and Google Maps are ready.
-6. To bootstrap the first admin, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (minimum 16 characters) in `.env`, start the API once, then remove the bootstrap password after the account has been created.
-7. An admin can promote accounts to operator. Operators can register facilities with longitude/latitude coordinates; the backend validates each point against the configured boundary before saving it.
+## GitHub Pages preview
 
-When `DEMO_MODE=false`, MongoDB and the boundary file are required for writes. Facility search is constrained by MongoDB `$geoWithin` and checked again with point-in-polygon validation. Facility registration and booking return an explicit error if the authoritative boundary is missing. Slot assignment is an atomic conditional update so two users cannot take the same available slot.
+GitHub Pages serves the built frontend as a static site. This repository includes a GitHub Actions workflow that builds and publishes the Vite frontend whenever changes are pushed to `main`.
 
-## API
+To enable it:
 
-All API paths are under `/api`:
+1. Open **Settings → Pages** in this repository.
+2. Under **Build and deployment**, choose **GitHub Actions** as the source.
+3. Open the **Actions** tab and wait for the **Deploy static preview** workflow to finish.
+4. Visit https://anassk-cell.github.io/ParkEase/.
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/health` | Database, boundary, map, and capability status |
-| POST | `/auth/register` | Register a regular user |
-| POST | `/auth/login` | Sign in using an HTTP-only session cookie |
-| POST | `/auth/logout` | Clear the session |
-| GET | `/auth/me` | Current account |
-| GET | `/facilities?area=&q=` | Search (sample-only in demo mode; MMR-filtered in production) |
-| POST | `/facilities` | Operator/admin registration with server-side MMR validation |
-| GET | `/facilities/mine` | Operator/admin facilities |
-| PATCH | `/facilities/:id/slots/:slotNumber` | Operator occupancy update |
-| GET | `/facilities/:id` | Facility availability and slot numbers |
-| GET/POST | `/bookings/mine`, `/bookings` | View or create authenticated reservations |
-| DELETE | `/bookings/:id` | Cancel an upcoming reservation |
-| POST | `/eta/estimate` | Clearly labelled demo ETA estimate |
-| GET | `/geo/boundary` | Verified region and validated facility markers for Google Maps |
-| GET | `/admin/overview`, `/admin/users` | Admin overview and account management |
-| PATCH | `/admin/users/:id/role` | Admin assigns/removes operator role |
+The Pages preview does not run Express or MongoDB. For the complete API-backed demo, run the project locally or deploy the Node service to a backend-capable host.
 
-## Integration status and limits
+## API overview
 
-- **Google Maps:** The client loader is wired to `VITE_GOOGLE_MAPS_API_KEY`, but the actual map remains gated until both a restricted key and verified MMR GeoJSON are configured. It does not show approximate locations as if they were validated.
-- **MMR boundary:** No boundary dataset was supplied. Search, registration, map display, and allocation remain disabled in production mode until a verified dataset is provided.
-- **ETA:** `/api/eta/estimate` is a deterministic demo calculation, not the previously evaluated Linear Regression service. Connect a validated Python model endpoint before describing estimates as model output.
-- **IoT:** The app models operator occupancy controls, but no sensor hardware, device identity, or transport protocol was supplied. Do not expose a public unauthenticated sensor-write endpoint.
-- **Payments:** No payment provider or payment flow was specified; bookings do not charge users.
+API routes are grouped under `/api`. They include health status, authentication, facility search and management, bookings, ETA estimates, geospatial boundary data, and admin operations. See the server source for the current route definitions.
 
-## Verify
+## Current implementation status
 
-```powershell
+Transparency matters: the following integrations are not represented as complete production features.
+
+- **MMR boundary data:** The authoritative boundary dataset must be supplied and verified before production search, facility registration, map display, and booking writes are enabled.
+- **Google Maps:** The client integration is prepared, but a restricted API key and verified boundary data are required for the full map experience.
+- **ETA model:** The current endpoint returns a deterministic demo estimate. It is not connected to the previously evaluated Linear Regression model.
+- **IoT:** Operators can update occupancy through the app; physical sensors, device identity, and a sensor communication protocol are not integrated.
+- **Payments:** No payment gateway or payment collection flow is implemented.
+
+## Quality checks
+
+```bash
 npm test
 npm run lint
 npm run build
 ```
+
+## Roadmap
+
+- Connect and validate the authoritative MMR boundary dataset.
+- Complete the Google Maps experience with a restricted key.
+- Integrate and evaluate a real ETA prediction service.
+- Add verified IoT sensor integration with authenticated device communication.
+- Integrate a payment provider if required.
+
+---
+
+Built as a learning and portfolio project exploring urban mobility and full-stack development.
