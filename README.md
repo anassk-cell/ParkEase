@@ -5,7 +5,7 @@
 
 [![Deploy static preview](https://github.com/anassk-cell/ParkEase/actions/workflows/pages.yml/badge.svg)](https://github.com/anassk-cell/ParkEase/actions/workflows/pages.yml)
 
-**Static UI preview:** https://anassk-cell.github.io/ParkEase/  
+**Preview status:** GitHub Pages deployment is currently being debugged; check the repository Actions tab for the latest deployment status.  
 **Repository:** https://github.com/anassk-cell/ParkEase
 
 > The GitHub Pages link hosts the frontend only. API-backed features such as live facility search, authentication, and bookings require the Express server. The full demo can be run locally using the instructions below.
