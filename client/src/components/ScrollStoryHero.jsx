@@ -17,6 +17,7 @@ export default function ScrollStoryHero() {
     let disposed = false;
     let scene;
     let car;
+    let loadedCar;
     let wheelMeshes = [];
     let resizeObserver;
     let pointerX = 0;
@@ -28,6 +29,7 @@ export default function ScrollStoryHero() {
       try {
         // Keep the existing dependency manifest untouched; load the Three.js ES module directly.
         const THREE = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+        const { GLTFLoader } = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js');
         if (disposed) return;
 
         scene = new THREE.Scene();
@@ -202,6 +204,51 @@ export default function ScrollStoryHero() {
           car.add(tail);
         }
 
+        // Load a detailed, physically based concept EV. The procedural vehicle remains as a graceful fallback.
+        const vehicleLoader = new GLTFLoader();
+        vehicleLoader.load(
+          'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/GLB/CarConcept.glb',
+          (gltf) => {
+            if (disposed) return;
+            const model = gltf.scene;
+            const removeNodes = [];
+            model.traverse((node) => {
+              if (/khronos|logo/i.test(node.name || '')) {
+                removeNodes.push(node);
+                return;
+              }
+              if (!node.isMesh) return;
+              node.castShadow = true;
+              node.receiveShadow = true;
+              const materials = Array.isArray(node.material) ? node.material : [node.material];
+              materials.forEach((material) => {
+                if (!material) return;
+                const label = `${material.name || ''} ${node.name || ''}`.toLowerCase();
+                if (/paint|body|exterior|carros/i.test(label) && material.color) {
+                  material.color.set('#b9c5ce');
+                  material.metalness = 0.78;
+                  material.roughness = 0.24;
+                  if ('clearcoat' in material) material.clearcoat = 0.9;
+                  material.needsUpdate = true;
+                }
+              });
+            });
+            removeNodes.forEach((node) => node.parent?.remove(node));
+            const bounds = new THREE.Box3().setFromObject(model);
+            const size = bounds.getSize(new THREE.Vector3());
+            const center = bounds.getCenter(new THREE.Vector3());
+            const scale = 4.55 / Math.max(size.x, size.z, 0.001);
+            model.scale.setScalar(scale);
+            model.position.set(-center.x * scale, -bounds.min.y * scale + 0.12, -center.z * scale + 2.15);
+            model.rotation.y = Math.PI;
+            scene.add(model);
+            loadedCar = model;
+            car.visible = false;
+          },
+          undefined,
+          (error) => console.warn('ParkEase concept vehicle model unavailable; using the built-in 3D fallback.', error)
+        );
+
         // A small EV charging marker anchors the vehicle to the ParkEase story.
         const marker = new THREE.Group();
         marker.position.set(-5.2, 0.08, -4.5);
@@ -245,6 +292,10 @@ export default function ScrollStoryHero() {
           cityGroup.rotation.x = targetX * 0.15;
           car.position.y = 0.12 + Math.sin(t * 1.2) * 0.025;
           car.rotation.y = -0.16 + Math.sin(t * 0.55) * 0.035 + targetY * 0.18;
+          if (loadedCar) {
+            loadedCar.position.y = 0.12 + Math.sin(t * 1.2) * 0.018;
+            loadedCar.rotation.y = Math.PI + Math.sin(t * 0.42) * 0.025 + targetY * 0.12;
+          }
           wheelMeshes.forEach((wheel) => { wheel.rotation.x += 0.002; });
           markerDot.scale.setScalar(1 + Math.sin(t * 2.1) * 0.08);
           buildings.forEach(({ mesh, base }, index) => {
