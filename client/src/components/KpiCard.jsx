@@ -1,33 +1,30 @@
-const ACCENTS = {
-  navy: { icon: 'bg-[#12345A]/[.08] text-[#12345A]', rail: 'bg-[#12345A]' },
-  green: { icon: 'bg-[#159B68]/[.09] text-[#159B68]', rail: 'bg-[#159B68]' },
-  blue: { icon: 'bg-[#2475B9]/[.09] text-[#2475B9]', rail: 'bg-[#2475B9]' },
-  red: { icon: 'bg-rose-50 text-rose-600', rail: 'bg-rose-500' },
-};
-
 export default function KpiCard({ title, value, subtitle, icon: Icon, accent = 'navy', badge }) {
-  const tone = ACCENTS[accent] || ACCENTS.navy;
+  const accentStyles = {
+    navy: 'bg-[#12345A]/10 text-[#12345A]',
+    green: 'bg-[#159B68]/10 text-[#159B68]',
+    blue: 'bg-[#2475B9]/10 text-[#2475B9]',
+    red: 'bg-red-50 text-red-600',
+  };
 
   return (
-    <article className="saas-card saas-card-hover pe-kpi-card group flex min-h-[142px] flex-col justify-between gap-4 p-5">
-      <span className={`pe-kpi-rail absolute inset-y-0 left-0 w-[3px] ${tone.rail}`} aria-hidden="true" />
+    <div className="saas-card saas-card-hover p-5 flex flex-col justify-between gap-3">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[.13em] text-slate-500">{title}</p>
-          <p className="mt-2 font-display text-[clamp(1.8rem,2.4vw,2.35rem)] font-extrabold leading-none tracking-[-.055em] text-[#12345A] tabular-nums">{value}</p>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{title}</p>
+          <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#12345A] tabular-nums">{value}</p>
         </div>
         {Icon && (
-          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-transform duration-300 group-hover:-translate-y-1 group-hover:rotate-[-4deg] ${tone.icon}`}>
-            <Icon className="h-[19px] w-[19px]" strokeWidth={1.8} />
+          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${accentStyles[accent] || accentStyles.navy}`}>
+            <Icon className="h-5 w-5" />
           </div>
         )}
       </div>
       {(subtitle || badge) && (
-        <div className="flex min-h-7 items-center justify-between gap-2 border-t border-slate-100 pt-3">
-          <span className="min-w-0 text-[10px] leading-relaxed text-slate-500">{subtitle}</span>
+        <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+          <span className="text-xs text-slate-500">{subtitle}</span>
           {badge}
         </div>
       )}
-    </article>
+    </div>
   );
 }

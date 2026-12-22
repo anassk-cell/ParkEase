@@ -19,13 +19,13 @@ export default function Navbar() {
   const { isAuthenticated, user } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[.08] bg-[#071521]/90 text-white shadow-[0_8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl">
+    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/92 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <Link to="/" className="shrink-0" aria-label="ParkEase Home">
-            <BrandLogo dark />
+            <BrandLogo />
           </Link>
-          <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-emerald-300/20 bg-emerald-300/[.08] px-2.5 py-1 text-[10px] font-semibold text-emerald-200">
+          <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-[#159B68]/25 bg-[#159B68]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#159B68]">
             <MapPin className="h-3 w-3" />
             MMR Only
           </span>
@@ -36,7 +36,7 @@ export default function Navbar() {
             <a
               key={item.href}
               href={item.href}
-              className="text-[11px] font-semibold tracking-wide text-slate-300/90 hover:text-white transition-colors whitespace-nowrap"
+              className="text-[13px] font-medium text-[#172B45]/80 hover:text-[#12345A] transition-colors whitespace-nowrap"
             >
               {item.label}
             </a>
@@ -47,7 +47,7 @@ export default function Navbar() {
           {isAuthenticated ? (
             <Link
               to={getDefaultHomeForRole(user.role)}
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.08] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-white/[.14] transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#12345A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#0e2947] transition-colors"
             >
               <span>Open Workspace</span>
               <ArrowRight className="h-4 w-4" />
@@ -56,13 +56,13 @@ export default function Navbar() {
             <>
               <Link
                 to="/login"
-                className="rounded-full px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition-colors"
+                className="rounded-xl px-3.5 py-2 text-sm font-semibold text-[#12345A] hover:bg-slate-100 transition-colors"
               >
                 Login
               </Link>
               <Link
                 to="/register"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#159B68] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_22px_rgba(21,155,104,.24)] hover:bg-[#118257] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#159B68] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#118257] transition-colors"
               >
                 <span>Get Started</span>
                 <ArrowRight className="h-4 w-4" />
@@ -74,7 +74,7 @@ export default function Navbar() {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="lg:hidden rounded-xl border border-white/10 p-2 text-white hover:bg-white/10 min-h-[44px] min-w-[44px] flex items-center justify-center"
+          className="lg:hidden rounded-lg p-2 text-[#12345A] hover:bg-slate-100 min-h-[44px] min-w-[44px] flex items-center justify-center"
           aria-label={open ? 'Close menu' : 'Open menu'}
         >
           {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -82,20 +82,20 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div className="lg:hidden border-t border-white/10 bg-[#0a1d2b] px-4 py-4 space-y-3 shadow-2xl">
+        <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3 shadow-lg">
           <div className="grid grid-cols-2 gap-1">
             {NAV_LINKS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/[.08] hover:text-white"
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-[#172B45] hover:bg-slate-50"
               >
                 {item.label}
               </a>
             ))}
           </div>
-          <div className="flex flex-col gap-2 pt-3 border-t border-white/10">
+          <div className="flex flex-col gap-2 pt-3 border-t border-slate-100">
             {isAuthenticated ? (
               <Link
                 to={getDefaultHomeForRole(user.role)}
@@ -110,7 +110,7 @@ export default function Navbar() {
                 <Link
                   to="/login"
                   onClick={() => setOpen(false)}
-                  className="rounded-xl border border-white/15 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-white/[.08]"
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-center text-sm font-semibold text-[#12345A]"
                 >
                   Login
                 </Link>
