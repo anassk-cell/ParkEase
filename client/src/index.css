@@ -315,3 +315,12 @@
 @media (prefers-reduced-motion: reduce) {
   .pe-float-card { transition: none; }
 }
+
+/* The new hero grows naturally on small screens; the legacy pinned intro sizing is no longer used. */
+#intro.pe-hero {
+  height: auto;
+  min-height: calc(100svh - 76px);
+}
+@media (max-width: 1023px) {
+  #intro.pe-hero { min-height: 0; }
+}
