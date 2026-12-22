@@ -19,13 +19,13 @@ export default function Navbar() {
   const { isAuthenticated, user } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/92 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-white/[.08] bg-[#071521]/90 text-white shadow-[0_8px_30px_rgba(0,0,0,.12)] backdrop-blur-2xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
           <Link to="/" className="shrink-0" aria-label="ParkEase Home">
             <BrandLogo />
           </Link>
-          <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-[#159B68]/25 bg-[#159B68]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#159B68]">
+          <span className="hidden xl:inline-flex items-center gap-1 rounded-full border border-emerald-300/20 bg-emerald-300/[.08] px-2.5 py-1 text-[10px] font-semibold text-emerald-200">
             <MapPin className="h-3 w-3" />
             MMR Only
           </span>
@@ -36,7 +36,7 @@ export default function Navbar() {
             <a
               key={item.href}
               href={item.href}
-              className="text-[13px] font-medium text-[#172B45]/80 hover:text-[#12345A] transition-colors whitespace-nowrap"
+              className="text-[11px] font-semibold tracking-wide text-slate-300/90 hover:text-white transition-colors whitespace-nowrap"
             >
               {item.label}
             </a>
@@ -56,7 +56,7 @@ export default function Navbar() {
             <>
               <Link
                 to="/login"
-                className="rounded-xl px-3.5 py-2 text-sm font-semibold text-[#12345A] hover:bg-slate-100 transition-colors"
+                className="rounded-full px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition-colors"
               >
                 Login
               </Link>
