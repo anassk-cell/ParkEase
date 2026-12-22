@@ -1,328 +1,351 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowRight, Cpu, MapPin, Radio } from 'lucide-react';
-import BrandLogo from './BrandLogo';
+import { ArrowUpRight, MapPin, Navigation, Zap } from 'lucide-react';
 
-gsap.registerPlugin(ScrollTrigger);
-
-/**
- * Normalized Bezier segments [ctrl1x, ctrl1y, ctrl2x, ctrl2y, endX, endY]
- * expressed as fractions [0..1] of the pinned stage dimensions.
- * Crosses itself in the center-right quadrant to create a continuous loop
- * representing vehicles routing from congestion into live IoT bays.
- */
-const START_PT = [0.06, 0.24];
-const SEG = [
-  [0.24, 0.06, 0.44, 0.14, 0.56, 0.42],
-  [0.68, 0.72, 0.88, 0.64, 0.79, 0.31],
-  [0.71, 0.08, 0.38, 0.25, 0.48, 0.58],
-  [0.56, 0.83, 0.22, 0.86, 0.16, 0.54],
-  [0.11, 0.28, 0.36, 0.78, 0.5, 0.77],
-  [0.66, 0.76, 0.84, 0.56, 0.93, 0.68],
-];
-
-function buildScaledPath(width, height) {
-  const w = Math.max(320, width);
-  const h = Math.max(520, height);
-  const startX = (START_PT[0] * w).toFixed(1);
-  const startY = (START_PT[1] * h).toFixed(1);
-  const curves = SEG.map(([c1x, c1y, c2x, c2y, ex, ey]) => {
-    return `C ${(c1x * w).toFixed(1)} ${(c1y * h).toFixed(1)}, ${(c2x * w).toFixed(1)} ${(c2y * h).toFixed(1)}, ${(ex * w).toFixed(1)} ${(ey * h).toFixed(1)}`;
-  });
-  return `M ${startX} ${startY} ${curves.join(' ')}`;
-}
-
-export default function ScrollStoryHero({ stats }) {
-  const stageRef = useRef(null);
-  const svgRef = useRef(null);
-  const trackPathRef = useRef(null);
-  const drawPathRef = useRef(null);
-  const dotRef = useRef(null);
-  const [progressPct, setProgressPct] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 100 : 0
-  );
+export default function ScrollStoryHero() {
+  const sceneRef = useRef(null);
+  const sectionRef = useRef(null);
 
   useEffect(() => {
-    const stage = stageRef.current;
-    const drawPath = drawPathRef.current;
-    const trackPath = trackPathRef.current;
-    const svg = svgRef.current;
-    const dot = dotRef.current;
-    if (!stage || !drawPath || !trackPath || !svg) return undefined;
+    const section = sectionRef.current;
+    const host = sceneRef.current;
+    if (!section || !host) return undefined;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let totalLength = 0;
+    let renderer;
+    let frame = 0;
+    let disposed = false;
+    let scene;
+    let car;
+    let wheelMeshes = [];
+    let resizeObserver;
+    let pointerX = 0;
+    let pointerY = 0;
+    let targetX = 0;
+    let targetY = 0;
 
-    const syncGeometry = () => {
-      const rect = stage.getBoundingClientRect();
-      const d = buildScaledPath(rect.width, rect.height);
-      svg.setAttribute('viewBox', `0 0 ${Math.max(320, rect.width)} ${Math.max(520, rect.height)}`);
-      trackPath.setAttribute('d', d);
-      drawPath.setAttribute('d', d);
-      totalLength = drawPath.getTotalLength();
-      drawPath.style.strokeDasharray = `${totalLength}`;
-      if (reducedMotion) {
-        drawPath.style.strokeDashoffset = '0';
+    const buildScene = async () => {
+      try {
+        // Keep the existing dependency manifest untouched; load the Three.js ES module directly.
+        const THREE = await import(/* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+        if (disposed) return;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color('#edf3f8');
+        scene.fog = new THREE.Fog('#edf3f8', 25, 58);
+
+        const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+        camera.position.set(11.8, 9.2, 15.5);
+        camera.lookAt(0, 0.4, 0);
+
+        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.12;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.domElement.className = 'pe-city-canvas';
+        renderer.setClearColor('#edf3f8', 0);
+        host.appendChild(renderer.domElement);
+
+        const hemi = new THREE.HemisphereLight('#ffffff', '#9db2c7', 2.15);
+        scene.add(hemi);
+        const sun = new THREE.DirectionalLight('#ffffff', 3.1);
+        sun.position.set(-8, 15, 8);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(1024, 1024);
+        sun.shadow.camera.left = -18;
+        sun.shadow.camera.right = 18;
+        sun.shadow.camera.top = 18;
+        sun.shadow.camera.bottom = -18;
+        scene.add(sun);
+        const rim = new THREE.DirectionalLight('#b8dcff', 1.4);
+        rim.position.set(10, 7, -10);
+        scene.add(rim);
+
+        const mat = (color, roughness = 0.82, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+        const groundMat = mat('#e8eef3');
+        const roadMat = mat('#aebbc8', 0.96);
+        const lineMat = new THREE.MeshBasicMaterial({ color: '#f8fbfd' });
+        const glassMat = new THREE.MeshPhysicalMaterial({ color: '#8fb3cc', roughness: 0.2, metalness: 0.18, transparent: true, opacity: 0.72 });
+        const cityGroup = new THREE.Group();
+        scene.add(cityGroup);
+
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.08;
+        ground.receiveShadow = true;
+        cityGroup.add(ground);
+
+        // A clean urban street grid with a broad central avenue.
+        const roadA = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 54), roadMat);
+        roadA.rotation.x = -Math.PI / 2;
+        roadA.position.y = 0.005;
+        cityGroup.add(roadA);
+        const roadB = new THREE.Mesh(new THREE.PlaneGeometry(54, 7.2), roadMat);
+        roadB.rotation.x = -Math.PI / 2;
+        roadB.position.y = 0.008;
+        cityGroup.add(roadB);
+
+        for (let z = -24; z <= 24; z += 2.4) {
+          const dash = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 1.15), lineMat);
+          dash.position.set(0, 0.035, z);
+          cityGroup.add(dash);
+        }
+        for (let x = -24; x <= 24; x += 2.4) {
+          const dash = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.025, 0.12), lineMat);
+          dash.position.set(x, 0.038, 0);
+          cityGroup.add(dash);
+        }
+
+        // Low-rise and mid-rise blocks frame the avenue without competing with the car.
+        const buildingColors = ['#d8e2eb', '#c8d6e2', '#e1e8ee', '#c1d1df', '#d4e0e9'];
+        const buildings = [];
+        for (let row = -2; row <= 2; row += 1) {
+          for (let col = -2; col <= 2; col += 1) {
+            if (row === 0 || col === 0) continue;
+            const width = 1.8 + ((row * col + 8) % 3) * 0.28;
+            const depth = 1.7 + ((row + col + 8) % 3) * 0.24;
+            const height = 2.8 + ((Math.abs(row * 3 + col * 5) % 5) * 0.72);
+            const building = new THREE.Mesh(
+              new THREE.BoxGeometry(width, height, depth),
+              mat(buildingColors[(row + col + 10) % buildingColors.length], 0.88)
+            );
+            building.position.set(col * 5.3, height / 2, row * 5.2);
+            building.castShadow = true;
+            building.receiveShadow = true;
+            cityGroup.add(building);
+            buildings.push({ mesh: building, base: height });
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.12, depth + 0.08), mat('#f7fafc'));
+            roof.position.set(building.position.x, height + 0.06, building.position.z);
+            cityGroup.add(roof);
+
+            // Repeated glass bands give the blocks a subtle architectural facade.
+            for (let level = 1; level < Math.floor(height / 1.15); level += 1) {
+              const band = new THREE.Mesh(new THREE.BoxGeometry(width + 0.015, 0.055, depth + 0.015), glassMat);
+              band.position.set(building.position.x, level * 1.15, building.position.z);
+              cityGroup.add(band);
+            }
+          }
+        }
+
+        const treeMat = mat('#6aa88a');
+        const trunkMat = mat('#9b826b');
+        for (let z = -18; z <= 18; z += 6) {
+          for (const x of [-6.2, 6.2]) {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.8, 8), trunkMat);
+            trunk.position.set(x, 0.4, z);
+            cityGroup.add(trunk);
+            const crown = new THREE.Mesh(new THREE.SphereGeometry(0.52, 10, 8), treeMat);
+            crown.position.set(x, 1.12, z);
+            crown.castShadow = true;
+            cityGroup.add(crown);
+          }
+        }
+
+        // Custom silver EV silhouette assembled from clean, lightweight 3D primitives.
+        car = new THREE.Group();
+        car.position.set(0.05, 0.12, 2.15);
+        car.rotation.y = -0.16;
+        scene.add(car);
+        const silver = new THREE.MeshPhysicalMaterial({ color: '#b9c5ce', metalness: 0.82, roughness: 0.24, clearcoat: 0.9, clearcoatRoughness: 0.18 });
+        const dark = mat('#172b3d', 0.34, 0.18);
+        const tire = mat('#202b35', 0.9);
+        const alloy = new THREE.MeshStandardMaterial({ color: '#dfe8ee', metalness: 0.9, roughness: 0.2 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.58, 4.35), silver);
+        body.position.y = 0.72;
+        body.castShadow = true;
+        car.add(body);
+        const hood = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.22, 1.12), silver);
+        hood.position.set(0, 1.02, -1.38);
+        hood.castShadow = true;
+        car.add(hood);
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.68, 2.05), glassMat);
+        cabin.position.set(0, 1.28, 0.12);
+        cabin.castShadow = true;
+        car.add(cabin);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.12, 1.85), silver);
+        roof.position.set(0, 1.66, 0.12);
+        car.add(roof);
+        const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.46, 0.055), glassMat);
+        frontGlass.position.set(0, 1.34, -0.93);
+        frontGlass.rotation.x = -0.18;
+        car.add(frontGlass);
+        const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.42, 0.055), glassMat);
+        rearGlass.position.set(0, 1.34, 1.16);
+        rearGlass.rotation.x = 0.18;
+        car.add(rearGlass);
+
+        for (const x of [-1.13, 1.13]) {
+          for (const z of [-1.38, 1.38]) {
+            const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.24, 24), tire);
+            wheel.rotation.z = Math.PI / 2;
+            wheel.position.set(x, 0.47, z);
+            wheel.castShadow = true;
+            car.add(wheel);
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.255, 20), alloy);
+            hub.rotation.z = Math.PI / 2;
+            hub.position.set(x * 1.01, 0.47, z);
+            car.add(hub);
+            wheelMeshes.push(wheel, hub);
+          }
+        }
+
+        const headlightMat = new THREE.MeshStandardMaterial({ color: '#f5ffff', emissive: '#c9efff', emissiveIntensity: 1.8 });
+        for (const x of [-0.72, 0.72]) {
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.04), headlightMat);
+          lamp.position.set(x, 0.84, -2.19);
+          car.add(lamp);
+          const tail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.04), mat('#d74b50', 0.35));
+          tail.position.set(x, 0.84, 2.19);
+          car.add(tail);
+        }
+
+        // A small EV charging marker anchors the vehicle to the ParkEase story.
+        const marker = new THREE.Group();
+        marker.position.set(-5.2, 0.08, -4.5);
+        const markerBase = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.12, 24), mat('#ffffff', 0.4));
+        markerBase.position.y = 0.08;
+        marker.add(markerBase);
+        const markerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 12), mat('#159b68', 0.45));
+        markerStem.position.y = 0.58;
+        marker.add(markerStem);
+        const markerDot = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshStandardMaterial({ color: '#159b68', emissive: '#159b68', emissiveIntensity: 0.5 }));
+        markerDot.position.y = 1.1;
+        marker.add(markerDot);
+        scene.add(marker);
+
+        const resize = () => {
+          if (!host || !renderer) return;
+          const width = Math.max(host.clientWidth, 1);
+          const height = Math.max(host.clientHeight, 1);
+          renderer.setSize(width, height, false);
+          camera.aspect = width / height;
+          camera.updateProjectionMatrix();
+        };
+        resize();
+        resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(host);
+
+        const onPointer = (event) => {
+          const rect = host.getBoundingClientRect();
+          pointerX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+          pointerY = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+        };
+        host.addEventListener('pointermove', onPointer);
+
+        const clock = new THREE.Clock();
+        const render = () => {
+          if (disposed) return;
+          const t = clock.getElapsedTime();
+          targetX += (pointerY * 0.055 - targetX) * 0.025;
+          targetY += (pointerX * 0.075 - targetY) * 0.025;
+          cityGroup.rotation.y = targetY * 0.2;
+          cityGroup.rotation.x = targetX * 0.15;
+          car.position.y = 0.12 + Math.sin(t * 1.2) * 0.025;
+          car.rotation.y = -0.16 + Math.sin(t * 0.55) * 0.035 + targetY * 0.18;
+          wheelMeshes.forEach((wheel) => { wheel.rotation.x += 0.002; });
+          markerDot.scale.setScalar(1 + Math.sin(t * 2.1) * 0.08);
+          buildings.forEach(({ mesh, base }, index) => {
+            const pulse = 0.018 * Math.sin(t * 0.55 + index);
+            mesh.scale.y = 1 + pulse;
+          });
+          renderer.render(scene, camera);
+          frame = requestAnimationFrame(render);
+        };
+        render();
+
+        return () => host.removeEventListener('pointermove', onPointer);
+      } catch (error) {
+        console.warn('ParkEase 3D city scene could not load; showing the premium fallback.', error);
       }
     };
 
-    syncGeometry();
-
-    if (reducedMotion) {
-      return undefined;
-    }
-
-    const ctx = gsap.context(() => {
-      const P = { v: 0 };
-      drawPath.style.strokeDashoffset = `${totalLength}`;
-
-      gsap.set('.b1', { opacity: 1, y: 0, filter: 'blur(0px)' });
-      gsap.set(['.b2', '.b3', '.finale'], { opacity: 0, y: 50, filter: 'blur(14px)' });
-      gsap.set('.band', { yPercent: 100 });
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: stage,
-          start: 'top top',
-          end: '+=4600',
-          scrub: 0.6,
-          pin: true,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-        },
+    const intro = gsap.context(() => {
+      gsap.fromTo('.pe-hero-copy > *', { y: 22, opacity: 0 }, {
+        y: 0, opacity: 1, duration: 0.85, stagger: 0.1, ease: 'power3.out', delay: 0.12,
       });
+      gsap.fromTo('.pe-float-card', { y: 16, opacity: 0 }, {
+        y: 0, opacity: 1, duration: 0.75, stagger: 0.12, ease: 'power3.out', delay: 0.55,
+      });
+    }, section);
 
-      // Continuous line draw across the entire pinned story (0 -> 4.2s timeline units)
-      tl.to(
-        P,
-        {
-          v: 1,
-          duration: 4.2,
-          ease: 'none',
-          onUpdate: () => {
-            if (!totalLength) return;
-            const offset = totalLength * (1 - P.v);
-            drawPath.style.strokeDashoffset = `${offset}`;
-            setProgressPct(Math.round(P.v * 100));
-            if (dot) {
-              const pt = drawPath.getPointAtLength(totalLength * P.v);
-              dot.setAttribute('cx', `${pt.x}`);
-              dot.setAttribute('cy', `${pt.y}`);
-              dot.style.opacity = P.v > 0.01 && P.v < 0.99 ? '1' : '0';
-            }
-          },
-        },
-        0
-      );
-
-      // Swap words: b1 out -> b2 in
-      tl.to('.b1', { opacity: 0, y: -50, filter: 'blur(14px)', duration: 0.55, ease: 'power2.in' }, 0.85)
-        .to('.b2', { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.65, ease: 'power2.out' }, 1.15);
-
-      // Swap words: b2 out -> b3 in
-      tl.to('.b2', { opacity: 0, y: -50, filter: 'blur(14px)', duration: 0.55, ease: 'power2.in' }, 2.1)
-        .to('.b3', { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.65, ease: 'power2.out' }, 2.4);
-
-      // Swap words: b3 out -> Finale logo + buttons + sliding green .band
-      tl.to('.b3', { opacity: 0, y: -50, filter: 'blur(14px)', duration: 0.55, ease: 'power2.in' }, 3.3)
-        .to('.finale', { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, ease: 'power3.out' }, 3.55)
-        .to('.band', { yPercent: 0, duration: 0.85, ease: 'power3.out' }, 3.6);
-    }, stageRef);
-
-    const onResize = () => {
-      syncGeometry();
-      ScrollTrigger.refresh();
-    };
-    window.addEventListener('resize', onResize);
+    let removePointer;
+    buildScene().then((cleanup) => { removePointer = cleanup; });
 
     return () => {
-      window.removeEventListener('resize', onResize);
-      ctx.revert();
+      disposed = true;
+      cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+      removePointer?.();
+      intro.revert();
+      if (renderer) {
+        renderer.dispose();
+        renderer.domElement.remove();
+      }
     };
   }, []);
 
-  const handleSkipIntro = () => {
-    const target = document.getElementById('post-intro');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
-    <section
-      id="intro"
-      ref={stageRef}
-      aria-label="ParkEase IoT Scroll-Drawn Story"
-      className="border-b border-slate-200/80"
-    >
-      {/* Subtle architectural coordinate grid */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.45]"
-        style={{
-          backgroundImage:
-            'radial-gradient(rgba(18,52,90,0.12) 1px, transparent 1px)',
-          backgroundSize: '28px 28px',
-        }}
-      />
-
-      {/* Top HUD Telemetry Bar (offset below sticky h-16 Navbar) */}
-      <div className="pointer-events-none absolute inset-x-0 top-20 z-20 mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-[11px] font-semibold text-[#12345A] shadow-sm backdrop-blur">
-          <Radio className="h-3.5 w-3.5 text-[var(--acc)]" />
-          <span>ParkEase IoT • Mumbai Metropolitan Region</span>
-          <span className="hidden sm:inline font-mono text-[10px] text-[var(--muted)]">
-            • {stats?.facilities || 10} HUBS
-          </span>
-        </div>
-
-        <div className="pointer-events-auto flex items-center gap-2">
-          <span className="rounded-full border border-slate-200/90 bg-white/90 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#12345A] shadow-sm backdrop-blur tabular-nums">
-            TRACE {String(progressPct).padStart(3, '0')}%
-          </span>
-          <button
-            type="button"
-            onClick={handleSkipIntro}
-            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-[#12345A] shadow-sm hover:border-[var(--acc)] hover:text-[var(--acc)] transition-colors cursor-pointer"
-          >
-            <span>Skip</span>
-            <ArrowDown className="h-3 w-3" />
-          </button>
-        </div>
-      </div>
-
-      {/* Scroll-Drawn SVG Bezier Curve */}
-      <svg
-        ref={svgRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full"
-        preserveAspectRatio="none"
-      >
-        <defs>
-          <filter id="parkease-line-glow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <path
-          ref={trackPathRef}
-          fill="none"
-          stroke="var(--line-track)"
-          strokeWidth="2"
-          strokeDasharray="6 8"
-          strokeLinecap="round"
-        />
-        <path
-          ref={drawPathRef}
-          fill="none"
-          stroke="var(--acc)"
-          strokeWidth="3.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          filter="url(#parkease-line-glow)"
-        />
-        <circle
-          ref={dotRef}
-          r="6"
-          fill="#ffffff"
-          stroke="var(--acc)"
-          strokeWidth="3.5"
-          style={{ opacity: 0 }}
-        />
-      </svg>
-
-      {/* Word Layer 1 */}
-      <div className="ib b1 z-10">
-        <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--muted)] shadow-xs">
-          01 / Urban Friction
-        </span>
-        <h1 className="max-w-4xl text-3xl font-extrabold tracking-tight text-[#12345A] sm:text-5xl lg:text-6xl leading-[1.08]">
-          Every morning across MMR,{' '}
-          <span className="hl">thousands of cars</span> circle the same blocks.
-        </h1>
-        <p className="mt-4 max-w-xl text-sm sm:text-base text-[var(--muted)]">
-          Scroll to trace how live bay telemetry connects Bandra, Thane, Vashi, and Panvel along one route.
-        </p>
-        <div className="mt-8 inline-flex items-center gap-2 font-mono text-xs font-medium text-[var(--acc)]">
-          <ArrowDown className="h-3.5 w-3.5 animate-bounce" />
-          <span>SCROLL TO DRAW SIGNAL PATH</span>
-        </div>
-      </div>
-
-      {/* Word Layer 2 */}
-      <div className="ib b2 z-10">
-        <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--muted)] shadow-xs">
-          02 / Hidden Capacity
-        </span>
-        <h2 className="max-w-4xl text-3xl font-extrabold tracking-tight text-[#12345A] sm:text-5xl lg:text-6xl leading-[1.08]">
-          Meanwhile, <span className="hl">open IoT bays</span> sit unseen two turns away — unmapped and idle.
-        </h2>
-        <p className="mt-4 max-w-xl text-sm sm:text-base text-[var(--muted)]">
-          Without block-level sensing and predictive wait queues, commuters queue at full gates while Level 2 stays empty.
-        </p>
-      </div>
-
-      {/* Word Layer 3 */}
-      <div className="ib b3 z-10">
-        <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--muted)] shadow-xs">
-          03 / Synchronized Grid
-        </span>
-        <h2 className="max-w-4xl text-3xl font-extrabold tracking-tight text-[#12345A] sm:text-5xl lg:text-6xl leading-[1.08]">
-          Until every sensor, gate, and ETA <span className="hl">locks onto one live line.</span>
-        </h2>
-        <p className="mt-4 max-w-xl text-sm sm:text-base text-[var(--muted)]">
-          6,068-vertex MMR perimeter validation, overlap-safe slot locks, and Linear Regression ETA forecasting.
-        </p>
-      </div>
-
-      {/* Finale Layer (Logo + Actions) */}
-      <div className="ib finale z-10 pb-24 sm:pb-28">
-        <div className="pointer-events-auto flex flex-col items-center rounded-3xl border border-slate-200/90 bg-white/92 px-7 py-8 sm:px-10 sm:py-10 shadow-2xl shadow-[#12345A]/10 backdrop-blur-md">
-          <BrandLogo showTagline />
-          <h2 className="mt-5 max-w-2xl text-2xl font-extrabold tracking-tight text-[#12345A] sm:text-4xl">
-            Park Smart. Live Easy.
-          </h2>
-          <p className="mt-2.5 max-w-lg text-sm text-[var(--muted)]">
-            Explore {stats?.facilities || 10} verified MMR parking facilities, inspect {stats?.totalSlots || 120} architectural bays, or launch the operator console.
+    <section ref={sectionRef} id="intro" className="pe-hero relative isolate overflow-hidden">
+      <div className="pe-hero-grid" aria-hidden="true" />
+      <div className="pe-hero-copy relative z-10 mx-auto grid w-full max-w-7xl items-center gap-8 px-5 pb-14 pt-12 sm:px-8 lg:min-h-[calc(100svh-76px)] lg:grid-cols-[0.88fr_1.12fr] lg:gap-4 lg:px-10 lg:pb-16 lg:pt-8">
+        <div className="max-w-xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#159B68]/20 bg-white/80 px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#12345A] shadow-sm backdrop-blur">
+            <span className="h-2 w-2 rounded-full bg-[#159B68] shadow-[0_0_0_4px_rgba(21,155,104,0.12)]" />
+            Smart parking for the MMR
+          </div>
+          <p className="mt-7 text-xs font-semibold uppercase tracking-[0.22em] text-[#2475B9]">Park Smart. Live Easy.</p>
+          <h1 className="mt-4 font-display text-[clamp(3.1rem,6.3vw,6.4rem)] font-semibold leading-[0.94] tracking-[-0.075em] text-[#12345A]">
+            Make room<br />
+            for <span className="text-[#159B68]">what</span><br />
+            moves you.
+          </h1>
+          <p className="mt-6 max-w-md text-base leading-7 text-slate-600 sm:text-lg">
+            Discover and reserve smarter parking across Mumbai, Thane and Navi Mumbai — without the search-around.
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              to="/explorer"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#12345A] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#0e2947] transition-colors"
-            >
-              <span>Explore MMR Parking</span>
-              <ArrowRight className="h-4 w-4" />
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link to="/explorer" className="group inline-flex items-center gap-3 rounded-full bg-[#12345A] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#12345A]/15 transition hover:-translate-y-0.5 hover:bg-[#0d2949]">
+              Explore parking <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-[#12345A] hover:border-[var(--acc)] hover:text-[var(--acc)] transition-colors"
-            >
-              <Cpu className="h-4 w-4 text-[var(--acc)]" />
-              <span>Open IoT Consoles</span>
-            </Link>
+            <a href="#how-it-works" className="inline-flex items-center gap-2 rounded-full border border-[#12345A]/15 bg-white/80 px-5 py-3.5 text-sm font-semibold text-[#12345A] transition hover:border-[#2475B9]/40 hover:bg-white">
+              How it works
+            </a>
+          </div>
+          <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-[#12345A]/10 pt-5">
+            <div><p className="font-display text-2xl font-bold text-[#12345A]">MMR</p><p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Service region</p></div>
+            <div className="h-9 w-px bg-[#12345A]/10" />
+            <div><p className="font-display text-2xl font-bold text-[#159B68]">Smart</p><p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Slot discovery</p></div>
+            <div className="h-9 w-px bg-[#12345A]/10" />
+            <div><p className="font-display text-2xl font-bold text-[#2475B9]">Simple</p><p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Reservations</p></div>
           </div>
         </div>
-      </div>
 
-      {/* Sliding Accent Finale Band */}
-      <div className="band z-20 px-4 py-4 sm:py-5 shadow-lg">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-semibold">
-          <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 shrink-0" />
-            <span>Mumbai Metropolitan Region (MMR) • Verified Smart Parking Telemetry Network</span>
+        <div className="pe-hero-visual relative min-h-[360px] sm:min-h-[470px] lg:min-h-[650px]">
+          <div ref={sceneRef} className="pe-city-scene absolute inset-0" aria-label="Animated 3D silver electric car in a modern city" />
+          <div className="pe-scene-vignette pointer-events-none absolute inset-0" />
+          <div className="pe-float-card pe-location-card absolute left-0 top-[12%] z-10 sm:left-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#159B68]/10 text-[#159B68]"><MapPin className="h-4 w-4" /></span>
+              <div><p className="text-[9px] font-bold uppercase tracking-[0.15em] text-slate-400">Service perimeter</p><p className="text-xs font-bold text-[#12345A]">Mumbai Metropolitan Region</p></div>
+            </div>
           </div>
-          <div className="flex items-center gap-4 font-mono text-[11px] sm:text-xs">
-            <span>{stats?.availableSlots ?? 44} OPEN BAYS (DEMO)</span>
-            <span className="hidden sm:inline">•</span>
-            <span className="hidden sm:inline">MAE ≈ 0.105 OFFLINE EVAL</span>
+          <div className="pe-float-card pe-status-card absolute bottom-[12%] right-0 z-10 sm:right-2">
+            <div className="flex items-center justify-between gap-8">
+              <div><p className="text-[9px] font-bold uppercase tracking-[0.15em] text-slate-400">Parking network</p><p className="mt-1 text-sm font-bold text-[#12345A]">MMR demo network</p></div>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#2475B9]/10 text-[#2475B9]"><Navigation className="h-4 w-4" /></span>
+            </div>
+            <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-[10px] font-semibold text-[#159B68]"><span className="h-1.5 w-1.5 rounded-full bg-[#159B68]" /> Demo telemetry preview</div>
           </div>
+          <div className="pe-float-card pe-ev-card absolute right-[4%] top-[48%] z-10 hidden sm:flex">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#159B68]/10 text-[#159B68]"><Zap className="h-4 w-4" /></span>
+            <div><p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">EV-ready</p><p className="text-xs font-bold text-[#12345A]">Charge & park</p></div>
+          </div>
+          <div className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.2em] text-[#12345A]/45">A smarter way through the city</div>
         </div>
       </div>
+      <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#f6f8fa] to-transparent" />
     </section>
   );
 }

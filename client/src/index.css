@@ -260,3 +260,67 @@
     opacity: 1;
   }
 }
+
+/* =========================================================
+   PARKEASE — LIGHT PREMIUM 3D CITY HERO
+   ========================================================= */
+.pe-hero {
+  min-height: calc(100svh - 76px);
+  background:
+    radial-gradient(ellipse at 77% 46%, rgba(36,117,185,.10), transparent 34%),
+    radial-gradient(ellipse at 72% 76%, rgba(21,155,104,.08), transparent 28%),
+    #f6f8fa;
+  color: #12345A;
+  isolation: isolate;
+}
+.pe-hero-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .38;
+  background-image: linear-gradient(rgba(18,52,90,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(18,52,90,.045) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: linear-gradient(90deg, transparent 4%, #000 48%, #000 100%);
+}
+.pe-city-scene { overflow: hidden; border-radius: 2rem; }
+.pe-city-canvas { display: block; width: 100%; height: 100%; outline: none; }
+.pe-scene-vignette {
+  background: radial-gradient(ellipse at center, transparent 48%, rgba(246,248,250,.22) 100%);
+}
+.pe-float-card {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  max-width: min(280px, 76%);
+  padding: .85rem 1rem;
+  border: 1px solid rgba(18,52,90,.09);
+  border-radius: 1rem;
+  background: rgba(255,255,255,.88);
+  box-shadow: 0 16px 48px rgba(18,52,90,.11);
+  backdrop-filter: blur(16px);
+}
+.pe-status-card { display: block; min-width: 220px; }
+.pe-ev-card { padding: .7rem .9rem; }
+@media (max-width: 1023px) {
+  .pe-hero { min-height: auto; }
+  .pe-hero-visual { margin-inline: -1rem; }
+  .pe-city-scene { border-radius: 1.25rem; }
+}
+@media (max-width: 640px) {
+  .pe-hero-grid { background-size: 38px 38px; }
+  .pe-hero-visual { min-height: 350px; }
+  .pe-float-card { padding: .7rem .8rem; }
+  .pe-status-card { min-width: 190px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pe-float-card { transition: none; }
+}
+
+/* The new hero grows naturally on small screens; the legacy pinned intro sizing is no longer used. */
+#intro.pe-hero {
+  height: auto;
+  min-height: calc(100svh - 76px);
+}
+@media (max-width: 1023px) {
+  #intro.pe-hero { min-height: 0; }
+}
