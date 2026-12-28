@@ -3,7 +3,10 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
-const CAR_MODEL_URL = '/models/ferrari.glb';
+// BASE_URL keeps the model and decoder paths valid under a sub-path
+// (for example on GitHub Pages: /ParkEase/website/).
+const BASE_URL = import.meta.env.BASE_URL;
+const CAR_MODEL_URL = `${BASE_URL}models/ferrari.glb`;
 const CAR_LENGTH = 4.45;
 
 // One row of bays. The car sits in A-04.
@@ -664,7 +667,7 @@ export function createParkingScene(canvas, { reduced = false } = {}) {
   try {
     loader = new GLTFLoader();
     const draco = new DRACOLoader();
-    draco.setDecoderPath('/draco/');
+    draco.setDecoderPath(`${BASE_URL}draco/`);
     loader.setDRACOLoader(draco);
   } catch {
     loader = null;

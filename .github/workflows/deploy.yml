@@ -17,9 +17,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: client
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,18 +26,39 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
-          cache-dependency-path: client/package-lock.json
+          cache-dependency-path: |
+            client/package-lock.json
+            website/package-lock.json
 
-      - name: Install dependencies
+      - name: Install client dependencies
+        working-directory: client
         run: npm ci
 
       - name: Build client for GitHub Pages
+        working-directory: client
         env:
           VITE_BASE: /ParkEase/
         run: npm run build
 
+      - name: Install website dependencies
+        working-directory: website
+        run: npm ci
+
+      - name: Build website for GitHub Pages
+        working-directory: website
+        env:
+          VITE_BASE: /ParkEase/website/
+        run: npm run build
+
+      # The client app stays at /ParkEase/. The cinematic website goes to
+      # /ParkEase/website/ inside the same Pages artifact.
+      - name: Add website to the Pages artifact
+        run: |
+          mkdir -p client/dist/website
+          cp -r website/dist/. client/dist/website/
+
       - name: Add SPA 404 fallback
-        run: cp dist/index.html dist/404.html
+        run: cp client/dist/index.html client/dist/404.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
