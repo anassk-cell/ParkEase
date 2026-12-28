@@ -2,8 +2,14 @@
 
 **Park Smart. Live Easy.**
 
-- **Live Preview (GitHub Pages):** https://anassk-cell.github.io/ParkEase/
 - **Repository:** https://github.com/anassk-cell/ParkEase
+
+## Live Links
+
+- **Client app (GitHub Pages):** https://anassk-cell.github.io/ParkEase/
+- **Cinematic 3D website (GitHub Pages):** https://anassk-cell.github.io/ParkEase/website/
+
+![ParkEase cinematic website](docs/screenshots/website-hero.png)
 
 > Note: On the static GitHub Pages preview, backend `/api` calls are offline and the landing page gracefully displays demo Mumbai Metropolitan Region (MMR) telemetry. Run the Express backend locally for full authentication, booking, and operator/admin workflows.
 
