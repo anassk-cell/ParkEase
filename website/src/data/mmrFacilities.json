@@ -1,0 +1,122 @@
+[
+  {
+    "code": "MMR-BKC1",
+    "name": "BKC Financial Hub Smart Deck",
+    "locality": "Bandra Kurla Complex (BKC)",
+    "subRegion": "Mumbai Suburban",
+    "zone": "Bandra East",
+    "type": "Commercial Plaza",
+    "lat": 19.0653,
+    "lng": 72.8685,
+    "totalBays": 24,
+    "freeBays": 8
+  },
+  {
+    "code": "MMR-DDR2",
+    "name": "Dadar Central Metro-Rail Plaza",
+    "locality": "Dadar West",
+    "subRegion": "Mumbai City",
+    "zone": "Dadar",
+    "type": "Metro & Rail Hub",
+    "lat": 19.0178,
+    "lng": 72.8432,
+    "totalBays": 16,
+    "freeBays": 6
+  },
+  {
+    "code": "MMR-AND3",
+    "name": "Andheri West Link Smart Garage",
+    "locality": "Andheri West",
+    "subRegion": "Mumbai Suburban",
+    "zone": "Andheri",
+    "type": "Smart Garage",
+    "lat": 19.1197,
+    "lng": 72.8464,
+    "totalBays": 16,
+    "freeBays": 5
+  },
+  {
+    "code": "MMR-THN4",
+    "name": "Thane Ghodbunder Mobility Park",
+    "locality": "Ghodbunder Road",
+    "subRegion": "Thane",
+    "zone": "Majiwada",
+    "type": "Smart Garage",
+    "lat": 19.2288,
+    "lng": 72.9718,
+    "totalBays": 16,
+    "freeBays": 7
+  },
+  {
+    "code": "MMR-VSH5",
+    "name": "Vashi Sector 17 Infotech Deck",
+    "locality": "Vashi",
+    "subRegion": "Navi Mumbai",
+    "zone": "Vashi",
+    "type": "Commercial Plaza",
+    "lat": 19.0771,
+    "lng": 72.9986,
+    "totalBays": 16,
+    "freeBays": 7
+  },
+  {
+    "code": "MMR-KYN6",
+    "name": "Kalyan Junction Smart Terminal",
+    "locality": "Kalyan",
+    "subRegion": "Kalyan-Dombivli",
+    "zone": "Kalyan West",
+    "type": "Metro & Rail Hub",
+    "lat": 19.235,
+    "lng": 73.1305,
+    "totalBays": 8,
+    "freeBays": 2
+  },
+  {
+    "code": "MMR-PNV7",
+    "name": "Panvel Express Transit Lot",
+    "locality": "Panvel",
+    "subRegion": "Panvel",
+    "zone": "Panvel Terminal",
+    "type": "Terminal Lot",
+    "lat": 18.9894,
+    "lng": 73.1175,
+    "totalBays": 8,
+    "freeBays": 4
+  },
+  {
+    "code": "MMR-MBH8",
+    "name": "Mira-Bhayandar Metro Park",
+    "locality": "Mira Road",
+    "subRegion": "Mira-Bhayandar",
+    "zone": "Mira Road East",
+    "type": "Smart Garage",
+    "lat": 19.2813,
+    "lng": 72.8655,
+    "totalBays": 8,
+    "freeBays": 3
+  },
+  {
+    "code": "MMR-VSI9",
+    "name": "Vasai West Commuter Hub",
+    "locality": "Vasai",
+    "subRegion": "Vasai-Virar",
+    "zone": "Vasai West",
+    "type": "Metro & Rail Hub",
+    "lat": 19.3812,
+    "lng": 72.8322,
+    "totalBays": 8,
+    "freeBays": 5
+  },
+  {
+    "code": "MMR-BWD10",
+    "name": "Bhiwandi Logistics & Civic Park",
+    "locality": "Bhiwandi",
+    "subRegion": "Bhiwandi",
+    "zone": "Bhiwandi Central",
+    "type": "Smart Garage",
+    "lat": 19.2967,
+    "lng": 73.0631,
+    "totalBays": 8,
+    "freeBays": 3
+  }
+]
